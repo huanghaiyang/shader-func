@@ -1,0 +1,21 @@
+// shaderFunc 示例：Voronoi 细胞（玻璃镶嵌 + 细胞随机着色 + 霓虹边界）
+let p = (uv - 0.5) * [res.x / res.y, 1.0];
+
+// 用 fbm 做域扭曲，让细胞边界更有机
+let wx = fbm(p * 2.0 + [0.0, t * 0.07], 3) - 0.5;
+let wy = fbm(p * 2.0 + [5.2, 1.3] - [t * 0.05, 0.0], 3) - 0.5;
+let q = p * 3.2 + [wx, wy] * 0.55;
+
+let v = voronoi(q);                              // v = (F1, F2, 细胞随机值)
+let edge = v.y - v.x;                            // 离细胞边界越近，F2-F1 越小
+
+// 每个细胞按自己的随机值取色，再按离细胞中心的距离做球面明暗
+let cell_col = hsv(v.z, 0.62, 0.95);
+let shade = 1.0 - smoothstep(0.05, 0.75, v.x);
+let col = cell_col * (0.25 + 0.75 * shade);
+
+// 边界压暗 + 青色霓虹描边
+let dark_edge = smoothstep(0.0, 0.06, edge);
+let neon = #7df9ff * smoothstep(0.035, 0.0, edge);
+let c1 = mix(#05060f, col, 0.35 + 0.65 * dark_edge);
+c1 + neon * 0.65

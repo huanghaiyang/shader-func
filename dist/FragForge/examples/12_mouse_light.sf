@@ -1,0 +1,24 @@
+// shaderFunc 示例：鼠标手电筒（mouse uniform 的用法）
+// 在预览区移动鼠标，光斑会跟着走。
+let p = (uv - 0.5) * [res.x / res.y, 1.0];
+let m = (mouse - 0.5) * [res.x / res.y, 1.0];
+
+// 砖墙：按行错位平铺，每块砖用自己的随机值做色差
+let row = floor(p.y * 12.0);
+let bx = p.x * 8.0 + mod(row, 2.0) * 0.5;
+let col_id = floor(bx);
+let fx = fract(bx);
+let fy = fract(p.y * 12.0);
+let mortar = max(smoothstep(0.44, 0.5, abs(fx - 0.5)), smoothstep(0.42, 0.5, abs(fy - 0.5)));
+let brick_rnd = random([col_id, row]);
+let brick = mix(#6e3529, #a85e48, brick_rnd);
+let wall = mix(brick, #cbb9a8, mortar);
+
+// 手电筒：以鼠标为中心的柔光 + 一圈青色光环
+let dist_m = distance(p, m);
+let light = 1.0 / (1.0 + dist_m * dist_m * 26.0);
+let rim = stroke(circle(p - m, 0.16), 0.015);
+let lit = wall * (0.18 + 0.95 * light) + #ffd9a0 * light * 0.25 + #7df9ff * rim * 0.6;
+
+// 暗角
+lit * (0.75 + 0.25 * smoothstep(1.0, 0.0, length(p)))

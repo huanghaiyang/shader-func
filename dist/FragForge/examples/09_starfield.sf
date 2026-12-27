@@ -1,0 +1,26 @@
+// shaderFunc 示例：星空与极光（random2 哈希点 + fbm 帘幕）
+let p = (uv - 0.5) * [res.x / res.y, 1.0];
+
+// 夜空底色
+let sky = mix(#050818, #101c3a, smoothstep(-0.5, 0.5, p.y));
+
+// 极光：两条竖向拉长的 fbm 帘幕，常出现在画面上半部
+let a1 = fbm([p.x * 2.0 + t * 0.06, p.y * 0.9 - t * 0.02], 4);
+let a2 = fbm([p.x * 3.1 - t * 0.04 + 2.7, p.y * 0.8 + 1.9], 4);
+let curtain = smoothstep(0.40, 0.78, a1 * 0.62 + a2 * 0.38) * smoothstep(-0.22, 0.28, p.y);
+let ribbon = 0.55 + 0.45 * sin(p.y * 26.0 - t * 0.8 + a1 * 9.0);   // 帘幕的竖向明暗条纹
+let aurora_col = mix(#1cf0a8, #7a5cff, smoothstep(-0.15, 0.5, p.y + (a1 - 0.5) * 0.5));
+
+// 星星：把坐标切成 46×46 的小格，每格的随机值决定有没有星、有多大、怎么闪
+let grid = p * 46.0;
+let gid = floor(grid);
+let cell = fract(grid) - 0.5;
+let rnd = random2(gid);
+let star_size = 0.06 + 0.16 * rnd.x * rnd.x * rnd.x;      // 少量亮星更大
+let star_d = length(cell - (rnd - 0.5) * 0.62);
+let twinkle = 0.65 + 0.35 * sin(t * (1.5 + rnd.y * 4.0) + rnd.x * 40.0);
+let has_star = step(0.72, rnd.y);
+let star = smoothstep(star_size, 0.0, star_d) * has_star * twinkle;
+
+let col = sky + aurora_col * curtain * (0.30 + 0.55 * ribbon);
+col + #ffffff * star + #cfe8ff * exp(-star_d * 24.0) * has_star * 0.25 * twinkle

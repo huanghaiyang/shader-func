@@ -1,0 +1,21 @@
+// shaderFunc 入门：渐变背景 + 呼吸的圆
+// 程序的最后一条表达式就是像素颜色（vec3，RGB 通道 0..1）。
+// 修改任意数字后按 F5（或 Ctrl+Enter）重新渲染。
+
+let p = (uv - 0.5) * [res.x / res.y, 1.0];    // 画面中心为原点、保持宽高比的坐标
+
+// 背景：从深蓝到紫红的垂直渐变 + 中心径向提亮
+let bg = mix(#0b1026, #3a1c71, uv.y) + #2a0a4a * (1.0 - length(uv - 0.5));
+
+// 一个半径随时间脉动的圆；fill 把距离变成带抗锯齿的覆盖度（px.x 是一个像素的大小）
+let r = 0.22 + 0.02 * sin(t * 2.0);
+let d = circle(p, r);
+let disc = fill(d, px.x * 1.5);
+
+// 圆内颜色：hsv 色相随时间流动，再叠加一点明暗
+let disc_col = hsv(uv.x + t * 0.05, 0.55, 0.95) + #331144 * (uv.y - 0.5);
+
+// 圆外的柔光：离边界越远衰减越快
+let glow = 0.35 * exp(-max(d, 0.0) * 14.0);
+
+mix(bg, disc_col, disc) + vec3(0.55, 0.35, 0.95) * glow

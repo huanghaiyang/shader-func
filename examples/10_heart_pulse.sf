@@ -1,0 +1,23 @@
+// shaderFunc 示例：心跳（心形 SDF + 节拍动画 + 同心脉冲环）
+let p = (uv - 0.5) * [res.x / res.y, 1.0] * 2.0;
+let aa = px.x * 2.0;
+
+// 心跳节拍：一次强冲击 + 一次较小的回弹
+let beat = fract(t * 0.8);
+let pulse = exp(-beat * 9.0) + 0.55 * exp(-abs(beat - 0.22) * 14.0);
+let scale = 0.70 + 0.06 * pulse;
+
+let d = heart(p, scale);
+let core = fill(d, aa);
+
+// 外圈的同心描边：距离越大波越向外扩散
+let wave = 0.5 + 0.5 * sin(d * 34.0 - t * 6.0);
+let ringm = stroke(d, 0.05) * (0.35 + 0.65 * wave);
+let halo = exp(-max(d, 0.0) * 7.0) * (0.5 + 0.5 * pulse);
+
+// 心形内部：从底部深红到顶部粉红
+let inner = mix(#b3001b, #ff6b81, smoothstep(-scale, scale, p.y));
+let bg = mix(#12030a, #2a0716, uv.y);
+let c1 = mix(bg, inner, core);
+let c2 = mix(c1, #ff3b5c, ringm * 0.7);
+c2 + #ff6080 * halo * 0.45 + #ffe3ea * core * 0.12 * pulse

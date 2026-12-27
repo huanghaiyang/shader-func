@@ -1,0 +1,29 @@
+// shaderFunc 示例：日落云海（fbm 分形噪声 + 分层渐变 + SDF 太阳）
+let p = (uv - 0.5) * [res.x / res.y, 1.0];   // 以画面中心为原点
+
+let sun_pos = [0.0, 0.02];
+let horizon = -0.08;                          // 地平线（p.y 坐标）
+
+// 天空：地平线暖橙 → 天顶深蓝
+let sky = mix(#ff9d5c, #14235a, smoothstep(horizon, 0.55, p.y));
+
+// 太阳圆盘 + 光晕
+let sun_d = circle(p - sun_pos, 0.085);
+let sun = fill(sun_d, px.x * 2.0);
+let glow = exp(-max(sun_d, 0.0) * 8.0);
+
+// 云：横向拉长的 fbm 噪声随时间漂移；只有地平线以上才有云
+let n = fbm([p.x * 2.2 + t * 0.04, p.y * 4.5 + t * 0.012], 5);
+let cloud_mask = smoothstep(0.48, 0.70, n) * smoothstep(horizon - 0.02, horizon + 0.06, p.y);
+let lit = clamp(1.2 - distance(p, sun_pos) * 1.6, 0.0, 1.0);       // 靠近太阳的一侧被照亮
+let cloud_col = mix(#2a2f66, #ffd6a0, lit * (0.6 + 0.4 * n));
+
+// 海面：p.y < horizon；横向波纹 + 太阳倒影光柱
+let sea = 1.0 - smoothstep(horizon - 0.01, horizon + 0.01, p.y);
+let wave = fbm([p.x * 7.0, p.y * 30.0 - t * 0.6], 4);
+let streak = exp(-abs(p.x + (wave - 0.5) * 0.06) * 6.0) * exp(-max(horizon - p.y, 0.0) * 3.0);
+let sea_col = mix(#081a36, #ffb46b, clamp(streak * (0.35 + 0.85 * wave), 0.0, 1.0));
+
+let sky_col = mix(mix(sky, #ffd9a0, glow * 0.6), #fff3d0, sun);
+let col = mix(sky_col, sea_col, sea);
+mix(col, cloud_col, cloud_mask * (1.0 - sea))

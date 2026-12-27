@@ -1,0 +1,42 @@
+[package]
+name = "fragforge"
+version = "1.0.0"
+edition = "2024"
+description = "FragForge —— 基于片元着色语言 shaderFunc 与 Rust 的程序化着色可视化工作室"
+license = "MIT"
+
+[lib]
+name = "fragforge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fragforge"
+path = "src/main.rs"
+
+[[bin]]
+name = "fragforge-cli"
+path = "src/bin/fragforge-cli.rs"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", features = ["derive"] }
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "clipboard", "wayland", "x11"] }
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
+rayon = "1.12"
+rfd = "0.18.0"
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

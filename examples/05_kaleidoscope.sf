@@ -1,0 +1,24 @@
+// shaderFunc 示例：万花筒（极坐标 + 扇形镜像 + 多边形 + 余弦调色板）
+let p = (uv - 0.5) * [res.x / res.y, 1.0] * 2.0;   // 中心为原点
+let r = length(p);
+let a = atan2(p.y, p.x) + t * 0.15;                // 随时间缓慢旋转
+
+// 6 重对称：把角度折回一个扇区，再在扇区内镜像
+let n = 6.0;
+let sector = tau / n;
+let ang = mod(a, sector);
+let ang2 = abs(ang - sector * 0.5);
+let q = [cos(ang2), sin(ang2)] * r;                // 极坐标 → 扇区直角坐标
+
+// 扇区里画同心波纹 + 一块菱形
+let rings = 0.5 + 0.5 * sin(r * 26.0 - t * 2.0);
+let star_d = poly(q - [0.55, 0.18], [[-0.18, -0.10], [0.18, -0.10], [0.22, 0.14], [-0.14, 0.16]]);
+let star_m = fill(star_d, px.x * 2.0);
+
+let u = fract(r * 1.2 - t * 0.08) * 0.7 + rings * 0.3;
+let base = palette(u, [0.55, 0.42, 0.55], [0.45, 0.40, 0.45], [1.0, 1.0, 1.0], [0.0, 0.15, 0.30]);
+
+// 暗角 + 中心亮斑 + 菱形高光
+let vignette = smoothstep(1.9, 0.5, r);
+let center = exp(-r * 5.0) * 0.5;
+mix(#050510, base, vignette) + base * center + #ffe9b0 * star_m * 0.85
